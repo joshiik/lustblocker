@@ -1,0 +1,73 @@
+/* ============================================================
+   Lust Blocker - 遮罩样式
+   遮罩直接用“铺满整个视口”的方式实现。
+   为什么不只盖在 <video> 上？因为抖音页面结构经常变，
+   盖全屏更稳、更简单，也不容易漏掉缩略图/预览区域。
+   ============================================================ */
+
+#lust-blocker-overlay {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  z-index: 2147483647 !important; /* 最大层级，确保盖住一切 */
+  background: #000 !important;    /* 纯黑不透明，人眼看不到任何画面 */
+  /* 默认隐藏，显示/隐藏完全交给 JS 用 inline style 控制。
+     这里不能用 display: flex !important，否则 JS 的 display:none
+     会被 !important 压住，导致“放行了但遮罩还是全黑”。 */
+  display: none;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-direction: column !important;
+  gap: 16px !important;
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif !important;
+  color: #e8e8e8 !important;
+  /* 滚轮留给页面自己切视频。点在画面上的点击由 content.js 吃掉。 */
+  pointer-events: none !important;
+  user-select: none !important;
+}
+
+#lust-blocker-overlay .lb-spinner {
+  width: 34px;
+  height: 34px;
+  border: 3px solid #333;
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: lb-spin 0.8s linear infinite;
+}
+
+#lust-blocker-overlay .lb-meme {
+  width: 340px;
+  max-width: 72vw;
+  max-height: 62vh;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #111;
+  display: none; /* 默认隐藏，拦截时才显示 */
+}
+
+#lust-blocker-overlay .lb-text {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-align: center;
+  padding: 0 24px;
+  color: #fff;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+}
+
+#lust-blocker-overlay .lb-hint {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: #bdbdbd;
+}
+
+@keyframes lb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

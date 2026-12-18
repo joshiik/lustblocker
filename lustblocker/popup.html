@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lust Blocker</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      width: 360px;
+      max-height: 580px;
+      overflow: auto;
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #141414;
+      color: #eee;
+      font-size: 13px;
+    }
+    h1 { font-size: 16px; margin: 0 0 12px; }
+    .stats { display: flex; gap: 10px; margin-bottom: 12px; }
+    .stat {
+      flex: 1;
+      background: #1f1f1f;
+      border: 1px solid #2c2c2c;
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+    }
+    .stat b { display: block; font-size: 20px; color: #ff5b5b; }
+    .stat span { color: #aaa; font-size: 12px; }
+    .usage {
+      background: #1a1a1a;
+      border: 1px solid #2c2c2c;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      font-size: 12px;
+    }
+    .usage-title { color: #bbb; margin-bottom: 8px; font-weight: 600; }
+    .usage-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 12px;
+      color: #aaa;
+    }
+    .usage-grid b { color: #fff; font-weight: 600; }
+    .budget {
+      margin-top: 9px;
+      padding: 7px 9px;
+      border-radius: 6px;
+      line-height: 1.45;
+      background: #1e2b1e;
+      color: #8ee08e;
+    }
+    .budget.warn { background: #2e2818; color: #ffd479; }
+    .budget.exhausted { background: #321c1c; color: #ff9a9a; }
+    label.row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 12px 0 6px;
+    }
+    label.switch { cursor: pointer; margin-top: 0; }
+    input[type="text"], input[type="password"], input[type="number"], select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #333;
+      border-radius: 6px;
+      background: #1f1f1f;
+      color: #eee;
+      font-size: 12px;
+      outline: none;
+      font-family: inherit;
+    }
+    textarea { resize: vertical; min-height: 78px; line-height: 1.45; }
+    input:focus, select:focus, textarea:focus { border-color: #ff5b5b; }
+    .key-line { display: flex; gap: 8px; }
+    .key-line input { flex: 1; }
+    .key-line button {
+      width: auto;
+      margin: 0;
+      padding: 8px 10px;
+      border: 1px solid #333;
+      border-radius: 6px;
+      background: #1f1f1f;
+      color: #eee;
+      cursor: pointer;
+    }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .two-col label.row { margin-bottom: 0; }
+    button.primary {
+      width: 100%;
+      margin-top: 14px;
+      padding: 9px 0;
+      border: none;
+      border-radius: 6px;
+      background: #ff5b5b;
+      color: #fff;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button.primary:hover { background: #ff7373; }
+    .hint { margin-top: 10px; color: #888; font-size: 11px; line-height: 1.5; }
+    #status { margin-top: 8px; color: #7ee787; font-size: 12px; min-height: 16px; }
+  </style>
+</head>
+<body>
+  <h1>Lust Blocker</h1>
+
+  <div class="stats">
+    <div class="stat">
+      <b id="todayBlocked">0</b>
+      <span>今日已拦截</span>
+    </div>
+  </div>
+
+  <div class="usage">
+    <div class="usage-title">今日 AI 调用与预算</div>
+    <div class="usage-grid">
+      <span>请求次数：<b id="usageCalls">0</b></span>
+      <span>成功 / 失败：<b id="usageSuccessFailed">0 / 0</b></span>
+      <span>输入 Tokens：<b id="usageInputTokens">0</b></span>
+      <span>输出 Tokens：<b id="usageOutputTokens">0</b></span>
+    </div>
+    <div id="budgetStatus" class="budget">读取预算状态中…</div>
+  </div>
+
+  <label class="row switch" for="toggle">
+    <span>总开关（开启 / 暂停拦截）</span>
+    <input type="checkbox" id="toggle" />
+  </label>
+
+  <label class="row" for="apiKey">API Key</label>
+  <div class="key-line">
+    <input type="password" id="apiKey" autocomplete="off" spellcheck="false" placeholder="粘贴你的 API Key" />
+    <button type="button" id="toggleKey">显示</button>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <label class="row" for="apiType">接口类型</label>
+      <select id="apiType">
+        <option value="openai">OpenAI 兼容（DeepSeek 等）</option>
+        <option value="gemini">Gemini</option>
+      </select>
+    </div>
+    <div>
+      <label class="row" for="model">模型名</label>
+      <input type="text" id="model" spellcheck="false" />
+    </div>
+  </div>
+
+  <label class="row" for="apiUrl">API 地址</label>
+  <input type="text" id="apiUrl" spellcheck="false" />
+
+  <div class="two-col" style="margin-top: 12px">
+    <div>
+      <label class="row" for="dailyRequestLimit">每日最大 AI 请求次数</label>
+      <input type="number" id="dailyRequestLimit" min="0" max="100000" step="1" />
+    </div>
+    <div>
+      <label class="row" for="cacheTtlMinutes">视频缓存有效期（分钟）</label>
+      <input type="number" id="cacheTtlMinutes" min="1" max="1440" step="1" />
+    </div>
+  </div>
+
+  <label class="row" for="highRiskKeywords">高风险关键词（一行一个，直接拦截）</label>
+  <textarea id="highRiskKeywords" spellcheck="false"></textarea>
+
+  <label class="row" for="keywords">一般风险关键词（一行一个，交给 AI 重点核查）</label>
+  <textarea id="keywords" spellcheck="false"></textarea>
+
+  <button class="primary" id="save" type="button">保存设置</button>
+  <div id="status"></div>
+  <div class="hint">
+    每日最大请求次数填 0 表示不限制。命中高风险词直接拦截；一般风险词只提示 AI 重点核查，不会仅凭文字判违规。
+    检测同一作品会优先复用缓存，缓存过期后才重新调用模型。
+  </div>
+
+  <script src="shared.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
